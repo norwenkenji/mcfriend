@@ -46,6 +46,7 @@ import net.donila.friend.platform.Platform;
 import net.donila.friend.platform.Network;
 import net.donila.friend.skills.WorldSkills;
 import net.donila.friend.skills.ОкноШахты;
+import net.donila.friend.skills.СинхронНавыков;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Sounds;
 import net.donila.friend.talk.Talk;
@@ -197,6 +198,8 @@ public class McFriend {
         ДругойМир.подключить();
         Кирка.подключить();
         Platform.get().network().s2c(new Network.Type<>(ОкноШахты.class, ОкноШахты.ID, ОкноШахты::read));
+        // Последним: на Forge 1.20.1 номер сообщения в канале - порядок объявления.
+        СинхронНавыков.register();
         Transcript.init();
         LOGGER.info("Протокол разговоров: {}", Transcript.file());
         Panel.start(Settings.get().panelOpen);

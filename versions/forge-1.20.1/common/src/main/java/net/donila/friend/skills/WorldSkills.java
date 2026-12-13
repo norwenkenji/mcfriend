@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -17,6 +18,7 @@ public final class WorldSkills extends SavedData {
     private static final boolean СТЕНД = System.getProperty("fabric-api.gametest") != null;
     private static final List<String> ИНСТРУМЕНТЫ_НА_СТЕНДЕ = List.of("borya.и1", "borya.и2", "borya.и3", "borya.и4", "borya.и5");
     private static volatile WorldSkills сейчас = new WorldSkills();
+    private static volatile MinecraftServer хозяин;
     volatile List<String> открытые = List.of();
     volatile int очкиБоя;
     volatile int уровеньБоя;
@@ -70,19 +72,40 @@ public final class WorldSkills extends SavedData {
                 открыт(мир);
             }
         });
-        Platform.get().events().serverStopped(сервер -> сейчас = new WorldSkills());
+        Platform.get().events().serverStopped(сервер -> {
+            сейчас = new WorldSkills();
+            хозяин = null;
+        });
         Platform.get().events().serverTickEnd(сервер -> BoryaProgress.тик(сервер.overworld()));
     }
 
     private static void открыт(ServerLevel мир) {
         сейчас = (WorldSkills)мир.getDataStorage().computeIfAbsent(WorldSkills::load, WorldSkills::new, "mcfriend_skills");
+        хозяин = мир.getServer();
     }
 
     void изменено() {
         this.setDirty();
+        if (клиентУдалённого() && this == сейчас) {
+            СинхронНавыков.клиентИзменил();
+        }
     }
 
-    private static WorldSkills load(CompoundTag тег) {
+    /** True на клиенте выделенного сервера: в этом процессе нет сервера, чьи навыки лежат в {@link #сейчас}. */
+    static boolean клиентУдалённого() {
+        return хозяин == null;
+    }
+
+    /** Клиент: навыки из снимка сервера. */
+    static void подменить(WorldSkills н) {
+        сейчас = н;
+    }
+
+    static void сбросКлиента() {
+        сейчас = new WorldSkills();
+    }
+
+    static WorldSkills load(CompoundTag тег) {
         WorldSkills п = new WorldSkills();
         п.открытые = строки(тег, "открытые");
         п.очкиБоя = тег.getInt("очкиБоя");

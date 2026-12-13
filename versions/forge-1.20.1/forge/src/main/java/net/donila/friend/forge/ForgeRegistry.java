@@ -64,12 +64,10 @@ public final class ForgeRegistry implements Registry {
         modBus.addListener(EventPriority.LOWEST, (RegisterEvent event) -> {
             PENDING.forEach(pending -> pending.apply(event));
 
-            // Entries are in place by now, so a registry opened for eager construction can be
-            // closed again without leaving unregistered holders behind.
-            MappedRegistry<?> opened = OPENED.remove(event.getRegistryKey());
-            if (opened != null) {
-                freeze(opened);
-            }
+            // The registry is not closed here: Forge posts each RegisterEvent mod by mod, so the
+            // mods after this one still register into it. Forge freezes and validates every
+            // registry itself afterwards (GameData.freezeData), as NeoForge does on 1.21.
+            OPENED.remove(event.getRegistryKey());
         });
 
         modBus.addListener((EntityAttributeCreationEvent event) ->
@@ -94,7 +92,7 @@ public final class ForgeRegistry implements Registry {
      * Forge freezes the vanilla registries before mods are constructed, but several vanilla
      * constructors ({@code EntityType}, {@code Item}) attach an intrusive holder to their registry,
      * and the shared code builds those objects eagerly. The affected registries are therefore
-     * opened for the length of the shared init and closed once the entries have been replayed.
+     * opened for the length of the shared init; Forge closes them again after its register stage.
      */
     // BuiltInRegistries is deprecated for adding entries; reading the registry object is the only
     // way to reach the instance the vanilla constructors hold, so the warning is unavoidable.

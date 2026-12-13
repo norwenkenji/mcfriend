@@ -21,6 +21,8 @@ import net.donila.friend.home.HomeZones;
 import net.donila.friend.home.PlacedMarks;
 import net.donila.friend.skills.MineProgress;
 import net.donila.friend.skills.ОкноШахты;
+import net.donila.friend.skills.СинхронНавыков;
+import net.donila.friend.skills.СнимокНавыков;
 import net.donila.friend.task.ВерстакПоказ;
 import net.donila.friend.wheel.WheelAsk;
 import net.donila.friend.wheel.WheelShow;
@@ -90,7 +92,9 @@ public class McFriendClient {
                 client.player.setSprinting(payload.sprint());
             }
         });
+        Platform.get().network().onClient(СнимокНавыков.class, (payload, context) -> context.client().execute(() -> СинхронНавыков.принять(payload.данные())));
         Platform.get().client().playDisconnect((handler, client) -> {
+            СинхронНавыков.забыть();
             PathDebugRenderer.forget();
             RouteDebugRenderer.forget();
             BoxRenderer.forget();
@@ -103,6 +107,11 @@ public class McFriendClient {
         });
         Platform.get().client().tickEnd(Bubbles::слушать);
         Platform.get().client().tickEnd(МирЗагруженКлиент::тик);
+        Platform.get().client().tickEnd(client -> {
+            if (client.getConnection() != null && СинхронНавыков.пораСлать()) {
+                СинхронНавыков.слатьСнимок();
+            }
+        });
         Platform.get().client().hud(BubbleHud::draw);
         Platform.get().client().tickEnd(
                 client -> {
